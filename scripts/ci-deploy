@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#
+# Forced command for the GitHub Actions deploy key. Installed on the VPS as:
+#
+#   command="/var/www/daih/scripts/ci-deploy",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA... github-actions-deploy@daih
+#
+# sshd runs this script instead of whatever the client asked for, and passes
+# the request in SSH_ORIGINAL_COMMAND. The only request accepted is
+#
+#   deploy <40-character commit sha>
+#
+# so a leaked CI key can trigger a deploy of an existing commit and nothing else.
+
+set -Eeuo pipefail
+
+APP_DIR="/var/www/daih"
+SHA_PATTERN='^deploy ([0-9a-f]{40})$'
+request="${SSH_ORIGINAL_COMMAND:-}"
+
+if [[ ! "$request" =~ $SHA_PATTERN ]]; then
+  echo "ci-deploy: refused request (expected 'deploy <commit sha>')" >&2
+  logger -t ci-deploy "refused request from ${SSH_CLIENT%% *}" 2>/dev/null || true
+  exit 64
+fi
+
+sha="${BASH_REMATCH[1]}"
+logger -t ci-deploy "deploying $sha from ${SSH_CLIENT%% *}" 2>/dev/null || true
+exec env APP_DIR="$APP_DIR" bash "$APP_DIR/scripts/deploy.sh" "$sha"
