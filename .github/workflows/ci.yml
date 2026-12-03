@@ -100,32 +100,52 @@ jobs:
     # Settings -> Environments -> production to gate deploys on approval.
     environment:
       name: production
-      url: https://daih.ng
+      url: https://app.daihworkspace.com
 
     steps:
-      - name: Open SSH session
+      - name: Check deploy secrets
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           SSH_HOST: ${{ secrets.VPS_HOST }}
-          SSH_PORT: ${{ secrets.VPS_PORT || '22' }}
+          SSH_USER: ${{ secrets.VPS_USER }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          missing=""
+          [ -n "$SSH_KEY" ]     || missing="$missing VPS_SSH_KEY"
+          [ -n "$SSH_HOST" ]    || missing="$missing VPS_HOST"
+          [ -n "$SSH_USER" ]    || missing="$missing VPS_USER"
+          [ -n "$KNOWN_HOSTS" ] || missing="$missing VPS_KNOWN_HOSTS"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+
+      - name: Open SSH session
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
-          # Pin the host key so a hijacked DNS record cannot receive our key.
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          # Pinned host key: the server must prove it is the VPS we recorded,
+          # so a hijacked DNS record or IP cannot receive the deploy request.
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
 
       - name: Deploy
         env:
           SSH_USER: ${{ secrets.VPS_USER }}
           SSH_HOST: ${{ secrets.VPS_HOST }}
           SSH_PORT: ${{ secrets.VPS_PORT || '22' }}
-          APP_DIR: ${{ secrets.VPS_APP_DIR || '/var/www/daih' }}
         run: |
+          # The key is locked on the VPS to scripts/ci-deploy, which accepts
+          # only "deploy <commit sha>" and runs scripts/deploy.sh.
           ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" \
-              -o BatchMode=yes -o ServerAliveInterval=30 \
+              -o BatchMode=yes -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=30 \
               "$SSH_USER@$SSH_HOST" \
-              "APP_DIR='$APP_DIR' bash '$APP_DIR/scripts/deploy.sh' '${{ github.sha }}'"
+              "deploy ${{ github.sha }}"
 
       - name: Revoke key material
         if: always()
