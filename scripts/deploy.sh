@@ -34,6 +34,34 @@ command -v pnpm >/dev/null || { fail "pnpm not on PATH"; exit 1; }
 command -v pm2  >/dev/null || { fail "pm2 not on PATH"; exit 1; }
 [ -f .env ] || { fail ".env missing in $APP_DIR — refusing to deploy"; exit 1; }
 
+# ── Environment ──────────────────────────────────────────────────────────────
+# Next.js inlines NEXT_PUBLIC_* values and server URLs (INTERNAL_API_URL) at
+# build time, so the build must see .env. Parse KEY=VALUE lines literally
+# rather than sourcing the file, so values with spaces or $ are not evaluated.
+load_env() {
+  local line key value
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%$'\r'}"
+    case "$line" in ''|'#'*) continue ;; esac
+    line="${line#export }"
+    key="${line%%=*}"
+    value="${line#*=}"
+    [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    if [[ "$value" =~ ^\"(.*)\"$ ]] || [[ "$value" =~ ^\'(.*)\'$ ]]; then
+      value="${BASH_REMATCH[1]}"
+    fi
+    export "$key=$value"
+  done < .env
+}
+
+# Turbo strict env mode strips variables not declared in turbo.json; loose mode
+# passes the whole exported environment through to every app's build.
+build_workspace() {
+  pnpm exec turbo run build --env-mode=loose
+}
+
+load_env
+
 PREVIOUS_SHA="$(git rev-parse HEAD)"
 log "Current release: ${PREVIOUS_SHA:0:8}"
 
@@ -70,7 +98,7 @@ rollback() {
   fail "Deploy failed — rolling code back to ${PREVIOUS_SHA:0:8}"
   git reset --hard "$PREVIOUS_SHA"
   pnpm install --frozen-lockfile || true
-  pnpm build || true
+  build_workspace || true
   pm2 reload ecosystem.config.cjs --update-env || pm2 restart all || true
   fail "Rolled back. NOTE: database migrations were NOT reverted."
   fail "If the schema is now ahead of the code, restore: $DUMP"
@@ -90,7 +118,7 @@ pnpm --filter @daih/api run seed:templates
 pnpm --filter @daih/api run seed:loyalty
 
 log "Building workspace"
-pnpm build
+build_workspace
 
 # ── Release ──────────────────────────────────────────────────────────────────
 log "Reloading PM2 processes"
