@@ -30,6 +30,7 @@
     "@prisma/client": "^6.4.1",
     "@sentry/node": "^8.55.0",
     "@sentry/profiling-node": "^8.55.0",
+    "@simplewebauthn/server": "^13.3.3",
     "argon2": "^0.41.1",
     "bullmq": "^5.41.6",
     "compression": "^1.8.1",

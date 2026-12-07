@@ -90,6 +90,26 @@ export const loginAccountRateLimiter = rateLimit({
 });
 
 /**
+ * Passkey sign-in limiter, keyed on IP only: passkey requests carry no email,
+ * and one sign-in is two requests, so the password-login limits would lock
+ * out an office behind one address after a couple of sign-ins.
+ */
+const PASSKEY_WINDOW_MINUTES = 15;
+const PASSKEY_MAX_PER_IP = 60;
+
+export const passkeyRateLimiter = rateLimit({
+  windowMs: PASSKEY_WINDOW_MINUTES * 60 * 1000,
+  max: PASSKEY_MAX_PER_IP,
+  standardHeaders: true,
+  legacyHeaders: false,
+  passOnStoreError: true,
+  store: createRedisStore("passkey-ip"),
+  keyGenerator: (req: Request) => getVerifiedClientIp(req) || "unknown",
+  handler: standardHandler,
+  skip: skipInTest,
+});
+
+/**
  * Composite Dual-Layer Login Rate Limiter (runs IP check then Account check)
  */
 export const loginRateLimiter = (

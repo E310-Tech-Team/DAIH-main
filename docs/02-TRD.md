@@ -118,6 +118,8 @@ Versions are those resolved in `pnpm-lock.yaml` today.
 
 ## 4. Security
 
+- **Staff passkeys** ([ADR 0002](adr/0002-staff-passkey-sign-in.md)): WebAuthn via `@simplewebauthn/server` (API) and `@simplewebauthn/browser` (admin portal). User verification is required, so a passkey counts as MFA; challenges are single-use in Redis; a non-increasing signature counter is refused. Changing the admin hostname invalidates existing passkeys.
+
 | Area                   | Implementation                                                                                                                                                                                                                                                      |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Passwords              | Argon2id (64 MiB memory, 3 iterations, parallelism 4); a dummy hash is checked for unknown emails so response times do not reveal which accounts exist. Minimum 8 characters with upper case, lower case, a digit and a symbol.                                     |
@@ -184,6 +186,7 @@ All configuration is environment variables in a single root `.env` (template: [`
 | First super admin (seed)  | `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_FIRST_NAME`, `SUPER_ADMIN_LAST_NAME`, `SUPER_ADMIN_PHONE`                                                                                                             |
 | Email                     | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `ZEPTOMAIL_API_KEY`, `ZEPTOMAIL_FROM_EMAIL`, `ZEPTOMAIL_API_URL`                                                                                                       |
 | Rate limits               | `RATE_LIMIT_LOGIN_*`, `RATE_LIMIT_REGISTER_*`, `RATE_LIMIT_VERIFY_*`, `RATE_LIMIT_RESET_*` (`_MAX`, `_WINDOW`)                                                                                                                  |
+| Staff passkeys (optional) | `WEBAUTHN_RP_ID` (default: hostname of `FRONTEND_ADMIN_URL`), `WEBAUTHN_RP_NAME` (default `DAIH Admin`); the expected origin is `FRONTEND_ADMIN_URL`                                                                            |
 | URLs and CORS             | `FRONTEND_CUSTOMER_URL`, `FRONTEND_ADMIN_URL`, `FRONTEND_WEB_URL`, `ALLOWED_ORIGINS`, `INTERNAL_API_URL`                                                                                                                        |
 | Front-end public values   | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WEB_URL`, `NEXT_PUBLIC_CUSTOMER_PWA_URL`, `NEXT_PUBLIC_CUSTOMER_PORTAL_URL`, `NEXT_PUBLIC_RECEPTION_URL`, `NEXT_PUBLIC_ADMIN_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_SENTRY_DSN` |
 | Google sign-in            | `GOOGLE_CLIENT_ID` (ID-token flow; no client secret)                                                                                                                                                                            |

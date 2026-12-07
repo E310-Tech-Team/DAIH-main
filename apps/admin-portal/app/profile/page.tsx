@@ -7,6 +7,7 @@ import { Button, Input, Card, Modal, useToast } from "@daih/ui";
 import { UserRole, MfaMethod } from "@daih/types";
 import { resolveAvatarUrl } from "../../lib/image-utils";
 import { AvatarCropperModal, UserPhotoModal } from "../../components/common";
+import { PasskeysPanel } from "../../components/profile/PasskeysPanel";
 import {
   User,
   Shield,
@@ -1585,6 +1586,12 @@ export default function AdminProfilePage() {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {activeTab === "mfa" && (
+        <div className="mt-6">
+          <PasskeysPanel />
         </div>
       )}
 

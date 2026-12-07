@@ -110,6 +110,16 @@ import {
 } from "@daih/types";
 import { apiCacheManager } from "./cache";
 
+/** A staff passkey as the API shows it: never the key material. */
+export interface StaffPasskeySummary {
+  id: string;
+  name: string;
+  deviceType: string;
+  backedUp: boolean;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -1475,6 +1485,64 @@ export class DaihApiClient {
   };
 
   // Email Template Management API (Super Admin)
+  /**
+   * Staff passkeys for the admin portal (ADR 0002). WebAuthn options and
+   * responses are passed through as JSON; the admin portal types them with
+   * @simplewebauthn/browser.
+   */
+  public passkeys = {
+    /** Step-up: the person's current password is required to add a passkey. */
+    registrationOptions: (password: string) =>
+      this.request<{ challengeId: string; options: Record<string, unknown> }>(
+        "/identity/passkeys/registration/options",
+        { method: "POST", body: JSON.stringify({ password }) },
+      ),
+
+    registrationVerify: (payload: {
+      challengeId: string;
+      name: string;
+      response: unknown;
+    }) =>
+      this.request<StaffPasskeySummary>(
+        "/identity/passkeys/registration/verify",
+        { method: "POST", body: JSON.stringify(payload) },
+      ),
+
+    list: () => this.request<StaffPasskeySummary[]>("/identity/passkeys"),
+
+    remove: (passkeyId: string) =>
+      this.request<{ success: boolean; message: string }>(
+        `/identity/passkeys/${encodeURIComponent(passkeyId)}`,
+        { method: "DELETE" },
+      ),
+
+    removeAllForUser: (userId: string) =>
+      this.request<{ removed: number }>(
+        `/identity/admin/users/${encodeURIComponent(userId)}/passkeys`,
+        { method: "DELETE" },
+      ),
+
+    authenticationOptions: () =>
+      this.request<{ challengeId: string; options: Record<string, unknown> }>(
+        "/identity/passkeys/authentication/options",
+        { method: "POST" },
+      ),
+
+    authenticationVerify: async (payload: {
+      challengeId: string;
+      response: unknown;
+    }) => {
+      const res = await this.request<{ token: string; user: UserProfile }>(
+        "/identity/passkeys/authentication/verify",
+        { method: "POST", body: JSON.stringify(payload) },
+      );
+      if (res.token) {
+        this.setAccessToken(res.token);
+      }
+      return res;
+    },
+  };
+
   public emailTemplates = {
     listTemplates: () => {
       return this.request<
