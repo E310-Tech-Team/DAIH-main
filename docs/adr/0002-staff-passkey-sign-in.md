@@ -76,9 +76,11 @@ Audit actions: `PASSKEY_REGISTERED`, `PASSKEY_REMOVED`, `PASSKEY_LOGIN`,
   derived from `FRONTEND_ADMIN_URL`. Passkeys registered against one hostname do
   not work on another (by WebAuthn design), so changing the admin hostname
   means re-registering.
-- Known gap (accepted for now): deactivating or demoting a person refuses
-  their passkeys at sign-in but does not delete them, so reactivation or
-  re-promotion makes old devices work again. Remove passkeys from Staff → edit
-  when that matters. Follow-up: purge passkeys on deactivation and demotion.
+- Losing staff access deletes the person's passkeys in the same transaction
+  (audit `PASSKEYS_PURGED`, with the reason): account deactivation, staff
+  access switched off (`isVerified: false`), and demotion to member. A move
+  between staff roles keeps them, because a passkey proves who the person is
+  and the role is read fresh at every sign-in. Reactivation or re-promotion
+  therefore never revives an old device; the person registers again.
 - Anyone holding an unlocked device with a registered passkey can sign in as
   that staff member; that is the same trust model as the device's own lock.

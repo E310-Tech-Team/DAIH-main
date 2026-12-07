@@ -240,6 +240,9 @@ vi.mock("../../db/client.js", () => {
         return record;
       }),
     },
+    staffPasskey: {
+      deleteMany: vi.fn(async () => ({ count: 0 })),
+    },
     emailTemplate: {
       findUnique: vi.fn(async ({ where }: any) => {
         const canonicalSubjects: Record<string, string> = {

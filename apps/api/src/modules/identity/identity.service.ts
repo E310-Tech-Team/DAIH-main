@@ -45,6 +45,7 @@ import {
   CoinLedgerAction,
 } from "@prisma/client";
 import { outboxService } from "../events/outbox.service.js";
+import { purgePasskeys } from "./passkeys/passkey-purge.js";
 import { redis, isRedisAvailable } from "../../config/redis.js";
 
 /** Roles that must complete MFA before accessing the system */
@@ -2270,10 +2271,15 @@ export class IdentityService {
     }
 
     // Mark user deactivatedAt = NOW()
+    // Passkeys go in the same transaction, so reactivation cannot revive
+    // them (ADR 0002).
     const now = new Date();
-    await prisma.user.update({
-      where: { id: userId },
-      data: { deactivatedAt: now },
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { deactivatedAt: now },
+      });
+      await purgePasskeys(tx, userId, "ACCOUNT_DEACTIVATED", userId);
     });
 
     // Revoke all sessions in Postgres & cache
