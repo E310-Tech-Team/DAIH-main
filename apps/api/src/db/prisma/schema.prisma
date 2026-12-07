@@ -208,6 +208,7 @@ model User {
   verificationTokens VerificationToken[]
   resetTokens        PasswordResetToken[]
   mfaOtpTokens       MfaOtpToken[]
+  passkeys           StaffPasskey[]
   auditLogs          AuditLog[]
   notifications      Notification[]
   visitSessions      VisitSession[]
@@ -326,6 +327,27 @@ model MfaOtpToken {
 
   @@index([userId])
   @@map("mfa_otp_tokens")
+}
+
+/// A WebAuthn passkey a staff member registered for passwordless admin
+/// portal sign-in (ADR 0002). Staff accounts only; never CUSTOMER.
+model StaffPasskey {
+  id           String    @id @default(uuid())
+  userId       String
+  credentialId String    @unique // base64url credential ID from the authenticator
+  publicKey    Bytes               // COSE public key
+  counter      BigInt    @default(0) // signature counter; must increase when non-zero
+  transports   String[]            // e.g. ["internal","hybrid"], hints for the browser
+  deviceType   String              // "singleDevice" | "multiDevice"
+  backedUp     Boolean   @default(false)
+  name         String              // label the person chose, e.g. "MacBook Touch ID"
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("staff_passkeys")
 }
 
 model ClientIdSequence {

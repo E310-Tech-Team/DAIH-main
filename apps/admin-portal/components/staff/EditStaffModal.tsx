@@ -4,6 +4,9 @@ import React, { useState, useEffect } from "react";
 import { UserRole } from "@daih/types";
 import { X, Save, Edit2, Loader2 } from "lucide-react";
 import { AdminUserRecord } from "./UserDirectoryTable";
+import { useAuth } from "@daih/api-client";
+import { isSuperAdminRole } from "../../lib/rbac";
+import { RemovePasskeysControl } from "./RemovePasskeysControl";
 
 export interface EditStaffModalProps {
   isOpen: boolean;
@@ -36,6 +39,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
       setStatus(staff.status);
     }
   }, [staff]);
+
+  const { user: currentUser } = useAuth();
+  const canManagePasskeys = isSuperAdminRole(currentUser?.role);
 
   if (!isOpen || !staff) return null;
 
@@ -171,6 +177,10 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
               <option value="DEACTIVATED">Deactivated</option>
             </select>
           </div>
+
+          {canManagePasskeys && (
+            <RemovePasskeysControl userId={staff.id} staffName={staff.name} />
+          )}
 
           <div className="pt-4 flex justify-end gap-2">
             <button

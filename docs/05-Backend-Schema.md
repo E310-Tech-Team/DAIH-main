@@ -13,17 +13,17 @@
 
 One PostgreSQL 16 database, accessed only by the API through Prisma 6.19. The 40 tables fall into nine domains:
 
-| Domain                       | Tables                                                                                                                                                                |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identity & security          | `users`, `auth_identities`, `auth_sessions`, `verification_tokens`, `password_reset_tokens`, `mfa_otp_tokens`, `policy_consents`, `client_id_sequences`, `audit_logs` |
-| Catalogue                    | `facility_resources`, `resource_pricing`, `resource_schedules`, `resource_blackouts`                                                                                  |
-| Bookings & visits            | `bookings`, `visit_sessions`                                                                                                                                          |
-| Payments, invoices & refunds | `transactions`, `invoices`, `invoice_sequences`, `refund_requests`, `webhook_events`, `payment_settings`                                                              |
-| Discounts                    | `discounts`, `discount_target_resources`, `discount_target_customers`, `discount_redemptions`                                                                         |
-| PeeDee loyalty & referrals   | `loyalty_settings`, `coin_balances`, `coin_ledger_entries`, `coin_holds`, `referral_reward_logs`                                                                      |
-| Campaigns                    | `campaigns`, `campaign_executions`, `campaign_metrics`                                                                                                                |
-| Engagement & content         | `reviews`, `review_settings`, `notifications`, `email_templates`, `legal_policies`, `support_settings`                                                                |
-| Platform                     | `outbox_events`                                                                                                                                                       |
+| Domain                       | Tables                                                                                                                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity & security          | `users`, `auth_identities`, `auth_sessions`, `verification_tokens`, `password_reset_tokens`, `mfa_otp_tokens`, `staff_passkeys`, `policy_consents`, `client_id_sequences`, `audit_logs` |
+| Catalogue                    | `facility_resources`, `resource_pricing`, `resource_schedules`, `resource_blackouts`                                                                                                    |
+| Bookings & visits            | `bookings`, `visit_sessions`                                                                                                                                                            |
+| Payments, invoices & refunds | `transactions`, `invoices`, `invoice_sequences`, `refund_requests`, `webhook_events`, `payment_settings`                                                                                |
+| Discounts                    | `discounts`, `discount_target_resources`, `discount_target_customers`, `discount_redemptions`                                                                                           |
+| PeeDee loyalty & referrals   | `loyalty_settings`, `coin_balances`, `coin_ledger_entries`, `coin_holds`, `referral_reward_logs`                                                                                        |
+| Campaigns                    | `campaigns`, `campaign_executions`, `campaign_metrics`                                                                                                                                  |
+| Engagement & content         | `reviews`, `review_settings`, `notifications`, `email_templates`, `legal_policies`, `support_settings`                                                                                  |
+| Platform                     | `outbox_events`                                                                                                                                                                         |
 
 ## 2. Entity relationships
 
@@ -39,6 +39,7 @@ erDiagram
   User ||--o{ VerificationToken : "verifies email with"
   User ||--o{ PasswordResetToken : "resets password with"
   User ||--o{ MfaOtpToken : "receives"
+  User ||--o{ StaffPasskey : "signs in with"
   User ||--o{ PolicyConsent : "accepts"
   User |o--o{ AuditLog : "acts in"
   User ||--o{ Notification : "receives"
@@ -158,7 +159,7 @@ Generated from `schema.prisma`. Relation fields are listed under each table rath
 | `referralCode`        | `String?`           | unique               |
 | `referredById`        | `String?`           |                      |
 
-Relations: `referredBy` → User?; `referredUsers` → User[]; `identities` → AuthIdentity[]; `bookings` → Booking[]; `transactions` → Transaction[]; `invoices` → Invoice[]; `consents` → PolicyConsent[]; `sessions` → AuthSession[]; `verificationTokens` → VerificationToken[]; `resetTokens` → PasswordResetToken[]; `mfaOtpTokens` → MfaOtpToken[]; `auditLogs` → AuditLog[]; `notifications` → Notification[]; `visitSessions` → VisitSession[]; `customerDiscountRedemptions` → DiscountRedemption[]; `staffDiscountRedemptions` → DiscountRedemption[]; `targetedDiscounts` → DiscountTargetCustomer[]; `referralRewardsGiven` → ReferralRewardLog[]; `referralRewardsReceived` → ReferralRewardLog[]; `reviews` → Review[]; `coinBalance` → CoinBalance?; `coinLedgerEntries` → CoinLedgerEntry[]; `coinHolds` → CoinHold[]; `refundRequestsRaised` → RefundRequest[]; `refundRequestsReviewed` → RefundRequest[]; `refundReferralsClawedBack` → RefundRequest[]; `campaignsCreated` → Campaign[]; `campaignsAiApproved` → Campaign[]; `campaignExecutions` → CampaignExecution[].
+Relations: `referredBy` → User?; `referredUsers` → User[]; `identities` → AuthIdentity[]; `bookings` → Booking[]; `transactions` → Transaction[]; `invoices` → Invoice[]; `consents` → PolicyConsent[]; `sessions` → AuthSession[]; `verificationTokens` → VerificationToken[]; `resetTokens` → PasswordResetToken[]; `mfaOtpTokens` → MfaOtpToken[]; `passkeys` → StaffPasskey[]; `auditLogs` → AuditLog[]; `notifications` → Notification[]; `visitSessions` → VisitSession[]; `customerDiscountRedemptions` → DiscountRedemption[]; `staffDiscountRedemptions` → DiscountRedemption[]; `targetedDiscounts` → DiscountTargetCustomer[]; `referralRewardsGiven` → ReferralRewardLog[]; `referralRewardsReceived` → ReferralRewardLog[]; `reviews` → Review[]; `coinBalance` → CoinBalance?; `coinLedgerEntries` → CoinLedgerEntry[]; `coinHolds` → CoinHold[]; `refundRequestsRaised` → RefundRequest[]; `refundRequestsReviewed` → RefundRequest[]; `refundReferralsClawedBack` → RefundRequest[]; `campaignsCreated` → Campaign[]; `campaignsAiApproved` → Campaign[]; `campaignExecutions` → CampaignExecution[].
 
 Indexes: `@@index([role])`; `@@index([role, isVerified])`; `@@index([createdAt])`; `@@index([referredById])`; `@@index([referredById, createdAt])`; `@@index([referralCode])`; `@@index([deactivatedAt])`.
 
@@ -255,6 +256,26 @@ Indexes: `@@index([userId])`.
 Relations: `user` → User.
 
 Indexes: `@@index([userId])`.
+
+#### StaffPasskey → `staff_passkeys`
+
+A WebAuthn passkey a staff member registered for passwordless admin portal sign-in ([ADR 0002](adr/0002-staff-passkey-sign-in.md)). Migration `20261207170000_add_staff_passkeys`.
+
+| Column         | Type        | Constraints                               |
+| -------------- | ----------- | ----------------------------------------- |
+| `id`           | `String`    | PK, default `uuid()`                      |
+| `userId`       | `String`    | FK → User, cascade delete                 |
+| `credentialId` | `String`    | unique; base64url credential ID           |
+| `publicKey`    | `Bytes`     | COSE public key                           |
+| `counter`      | `BigInt`    | default 0; must increase when non-zero    |
+| `transports`   | `String[]`  | browser hints (`internal`, `hybrid`, ...) |
+| `deviceType`   | `String`    | `singleDevice` or `multiDevice`           |
+| `backedUp`     | `Boolean`   | default false (synced passkey)            |
+| `name`         | `String`    | label the person chose                    |
+| `createdAt`    | `DateTime`  | default `now()`                           |
+| `lastUsedAt`   | `DateTime?` |                                           |
+
+Relations: `user` → User. Indexes: `@@index([userId])`. Challenges are not stored here: they live in Redis (`daih:passkey:challenge:<uuid>`, 5 minutes, deleted on first read).
 
 #### ClientIdSequence → `client_id_sequences`
 
@@ -1194,6 +1215,13 @@ Extracted from the route files. "Signed in" means any authenticated user; "Any s
 | POST   | `/api/v1/identity/mfa/setup`                        | Public · MFA setup token from login                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | POST   | `/api/v1/identity/mfa/verify-setup`                 | Public · MFA setup token from login                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | POST   | `/api/v1/identity/mfa/verify`                       | Public · `loginRateLimiter` · MFA challenge token from login                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| POST   | `/api/v1/identity/passkeys/authentication/options`  | Public · `passkeyRateLimiter` (IP, 60/15 min) · returns `{ challengeId, options }` for a discoverable, user-verified passkey ([ADR 0002](adr/0002-staff-passkey-sign-in.md))                                                                                                                                                                                                                                                                                                                                     |
+| POST   | `/api/v1/identity/passkeys/authentication/verify`   | Public · `passkeyRateLimiter` · body `{ challengeId, response }`. Staff only, active and verified accounts only, `userHandle` must match, user verification and a rising counter required. Issues the same session and refresh cookie as a completed MFA login; audit `PASSKEY_LOGIN`. Every refusal is 401 `PASSKEY_SIGN_IN_FAILED`                                                                                                                                                                             |
+| POST   | `/api/v1/identity/passkeys/registration/options`    | Signed-in staff · body `{ password }` (step-up; 403 `PASSWORD_INCORRECT`, 409 `PASSWORD_NOT_SET`) · max 10 per account (409 `PASSKEY_LIMIT_REACHED`) · returns `{ challengeId, options }` (resident key and user verification required, own passkeys excluded)                                                                                                                                                                                                                                                   |
+| POST   | `/api/v1/identity/passkeys/registration/verify`     | Signed-in staff · body `{ challengeId, name, response }`; 201 with the passkey summary; audit `PASSKEY_REGISTERED`. 400 `PASSKEY_CHALLENGE_INVALID` / `PASSKEY_NOT_VERIFIED`, 409 `PASSKEY_ALREADY_REGISTERED`                                                                                                                                                                                                                                                                                                   |
+| GET    | `/api/v1/identity/passkeys`                         | Signed-in staff · own passkeys (no key material)                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| DELETE | `/api/v1/identity/passkeys/:passkeyId`              | Signed-in staff · removes one of your own; audit `PASSKEY_REMOVED`; 404 otherwise                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| DELETE | `/api/v1/identity/admin/users/:userId/passkeys`     | roles: SUPER_ADMIN · removes all of a person's passkeys (lost device) and revokes all their sessions in the same transaction; returns `{ removed }`; audit `PASSKEYS_REMOVED_BY_ADMIN`                                                                                                                                                                                                                                                                                                                           |
 | POST   | `/api/v1/identity/mfa/send-otp`                     | Public · `verificationResendRateLimiter` · MFA challenge token from login                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | POST   | `/api/v1/identity/refresh`                          | Public · `refreshRateLimiter`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | POST   | `/api/v1/identity/logout`                           | Public                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |

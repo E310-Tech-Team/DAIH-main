@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { Permission, UserRole } from "@daih/types";
 import { identityController } from "./identity.controller.js";
+import { passkeyRouter } from "./passkeys/passkey.routes.js";
 import { authenticate } from "../../middleware/auth.middleware.js";
 import {
   requirePermission,
@@ -48,6 +49,9 @@ import {
 } from "./identity.schema.js";
 
 export const identityRouter = Router();
+
+// Staff passkeys (ADR 0002): registration, management and passwordless sign-in.
+identityRouter.use(passkeyRouter);
 
 // Public Authentication & Verification Endpoints
 identityRouter.post(

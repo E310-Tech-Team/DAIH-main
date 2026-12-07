@@ -165,7 +165,7 @@ async function issueSetupLink(
   });
 }
 
-async function revokeSessions(
+export async function revokeSessions(
   tx: Prisma.TransactionClient,
   userId: string,
 ): Promise<string[]> {

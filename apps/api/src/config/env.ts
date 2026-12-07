@@ -83,6 +83,21 @@ export const config = {
     lastName: process.env.SUPER_ADMIN_LAST_NAME || "Administrator",
     phoneNumber: process.env.SUPER_ADMIN_PHONE || "07042504389",
   },
+  /**
+   * Staff passkeys (ADR 0002). The relying party is the admin portal, so the
+   * RP ID defaults to its hostname. Passkeys only work on the hostname they
+   * were registered for.
+   */
+  webauthn: {
+    rpName: process.env.WEBAUTHN_RP_NAME || "DAIH Admin",
+    rpId:
+      process.env.WEBAUTHN_RP_ID ||
+      new URL(process.env.FRONTEND_ADMIN_URL || "http://localhost:3003")
+        .hostname,
+    // Exact origin only: a trailing slash or path would fail every ceremony.
+    origin: new URL(process.env.FRONTEND_ADMIN_URL || "http://localhost:3003")
+      .origin,
+  },
   frontendUrls: {
     customer: process.env.FRONTEND_CUSTOMER_URL || "http://localhost:3001",
     admin: process.env.FRONTEND_ADMIN_URL || "http://localhost:3003",

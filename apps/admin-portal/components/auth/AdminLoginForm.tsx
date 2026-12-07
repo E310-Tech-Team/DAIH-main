@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, useAuth } from "@daih/api-client";
 import { useToast } from "@daih/ui";
+import { PasskeySignInButton } from "./PasskeySignInButton";
 import { UserRole, MfaMethod } from "@daih/types";
 import {
   Mail,
@@ -341,6 +342,18 @@ export const AdminLoginForm: React.FC = () => {
               </>
             )}
           </button>
+
+          <PasskeySignInButton
+            disabled={isLoading}
+            onSignedIn={(token, signedInUser) => {
+              setSession(token, signedInUser as any);
+              toast.success(`Welcome back, ${signedInUser.firstName}!`, {
+                title: "Signed in with passkey",
+              });
+              router.replace("/");
+            }}
+            onError={(message) => setErrorMessage(message)}
+          />
         </form>
       ) : (
         /* ── Two-Factor Authentication Challenge Screen ──────────────────── */

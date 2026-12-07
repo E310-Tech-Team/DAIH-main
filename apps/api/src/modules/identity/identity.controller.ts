@@ -9,6 +9,7 @@ import { staffUserService } from "./staff-user.service.js";
 import { customerService } from "./customer.service.js";
 import { AuthRequest } from "../../middleware/auth.middleware.js";
 import { uploadAvatarSchema } from "./identity.schema.js";
+import { setRefreshCookie } from "./refresh-cookie.js";
 import {
   computeFingerprint,
   getVerifiedClientIp,
@@ -20,28 +21,7 @@ export class IdentityController {
     rawRefreshToken: string,
     req?: Request,
   ): void {
-    const maxAge = config.jwt.refreshExpiresInDays * 24 * 60 * 60 * 1000;
-    const isSecure =
-      req !== undefined
-        ? Boolean(
-            req.secure ||
-            req.headers["x-forwarded-proto"] === "https" ||
-            config.cookies.secure,
-          )
-        : config.cookies.secure;
-    const cookieBase = {
-      httpOnly: true,
-      secure: isSecure,
-      sameSite: config.cookies.sameSite,
-      domain: config.cookies.domain,
-    };
-
-    // Exactly one Set-Cookie header scoped strictly to config.cookies.path
-    res.cookie(config.cookies.refreshCookieName, rawRefreshToken, {
-      ...cookieBase,
-      path: config.cookies.path,
-      maxAge,
-    });
+    setRefreshCookie(res, rawRefreshToken, req);
   }
 
   private clearRefreshCookie(res: Response, req?: Request): void {
