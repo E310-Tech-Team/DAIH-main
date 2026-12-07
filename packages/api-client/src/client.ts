@@ -1435,6 +1435,18 @@ export class DaihApiClient {
       return (res?.user || res?.data || res) as UserProfile;
     },
 
+    /** Super admin only: turn a member (CUSTOMER) account into a staff account. */
+    promoteMember: async (userId: string, role: UserRole) => {
+      const res = await this.request<any>(
+        `/identity/admin/customers/${encodeURIComponent(userId)}/promote`,
+        {
+          method: "POST",
+          body: JSON.stringify({ role }),
+        },
+      );
+      return (res?.data || res) as UserProfile;
+    },
+
     resendSetupLink: (userId: string) => {
       return this.request<{ success: boolean; message: string }>(
         `/identity/admin/users/${userId}/resend-setup`,

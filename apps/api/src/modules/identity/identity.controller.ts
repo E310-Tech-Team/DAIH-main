@@ -841,6 +841,28 @@ export class IdentityController {
     }
   };
 
+  promoteMemberToStaff = async (
+    req: AuthRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const user = await staffUserService.promoteMemberToStaff(
+        String(req.params.userId),
+        req.body.role,
+        { id: req.user!.id },
+      );
+
+      res.json({
+        success: true,
+        message: `${user.email} is now staff. A setup link will be emailed to them.`,
+        data: user,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   resendStaffSetupLink = async (
     req: AuthRequest,
     res: Response,

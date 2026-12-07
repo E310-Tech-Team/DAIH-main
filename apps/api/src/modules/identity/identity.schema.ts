@@ -77,6 +77,17 @@ export const confirmPasswordResetSchema = z.object({
   newPassword: strongPasswordSchema,
 });
 
+/** Any role except CUSTOMER: the roles a staff account may hold. */
+export const staffRoleSchema = z
+  .nativeEnum(UserRole)
+  .refine((role) => role !== UserRole.CUSTOMER, {
+    message: "Staff user role must be an administrative or staff role",
+  });
+
+export const promoteMemberSchema = z.object({
+  role: staffRoleSchema,
+});
+
 export const createStaffUserSchema = z.object({
   firstName: z
     .string()
@@ -94,9 +105,7 @@ export const createStaffUserSchema = z.object({
     .trim()
     .optional()
     .transform((val) => (val ? sanitizeString(val) : val)),
-  role: z.nativeEnum(UserRole).refine((role) => role !== UserRole.CUSTOMER, {
-    message: "Staff user role must be an administrative or staff role",
-  }),
+  role: staffRoleSchema,
 });
 
 export const setupAccountSchema = z.object({

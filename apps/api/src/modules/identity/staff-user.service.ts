@@ -7,6 +7,12 @@ import { sessionService } from "./session.service.js";
 import { CreateStaffUserDTO, UserSummaryDTO } from "./identity.types.js";
 
 import { config } from "../../config/env.js";
+import {
+  applyPromotion,
+  assertPromotableMember,
+  evictRevokedSessions,
+  toUserSummary,
+} from "./member-promotion.js";
 
 export class StaffUserService {
   /**
@@ -269,6 +275,36 @@ export class StaffUserService {
       createdAt: user.createdAt,
       referralCode: user.referralCode || null,
     }));
+  }
+
+  /**
+   * Turns an active, verified member (CUSTOMER) account into a staff
+   * account (super admins only; the route enforces that). One transaction
+   * changes the role, clears member MFA, issues a 1-hour staff setup link,
+   * revokes every session and writes the audit entry; the cache eviction
+   * that follows cannot undo it. See member-promotion.ts.
+   */
+  async promoteMemberToStaff(
+    userId: string,
+    role: UserRole,
+    actor: { id: string },
+  ): Promise<UserSummaryDTO> {
+    const member = await prisma.user.findUnique({ where: { id: userId } });
+    assertPromotableMember(member);
+
+    const rawToken = passwordService.generateSecureToken(32);
+    const { user, revokedSessionIds } = await prisma.$transaction((tx) =>
+      applyPromotion(tx, {
+        memberId: member.id,
+        role,
+        actorId: actor.id,
+        setupUrl: `${config.frontendUrls.admin}/setup-account?token=${encodeURIComponent(rawToken)}`,
+        setupTokenHash: passwordService.hashToken(rawToken),
+      }),
+    );
+
+    await evictRevokedSessions(user.id, revokedSessionIds);
+    return toUserSummary(user);
   }
 }
 

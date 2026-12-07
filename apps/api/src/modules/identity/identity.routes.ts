@@ -28,6 +28,7 @@ import {
   confirmPasswordResetSchema,
   setupAccountSchema,
   createStaffUserSchema,
+  promoteMemberSchema,
   customerFilterSchema,
   createCustomerAdminSchema,
   updateProfileSchema,
@@ -299,6 +300,15 @@ identityRouter.get(
   authenticate,
   requireStaff(),
   identityController.getCustomerReferrals,
+);
+
+// Give a member (CUSTOMER) account staff access. Super admins only.
+identityRouter.post(
+  "/admin/customers/:userId/promote",
+  authenticate,
+  requireRoles([UserRole.SUPER_ADMIN]),
+  validateBody(promoteMemberSchema),
+  identityController.promoteMemberToStaff,
 );
 
 // Diagnostic Client IP Verification Endpoint (Strictly Super Admin Protected & Gated)
