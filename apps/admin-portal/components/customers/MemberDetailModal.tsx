@@ -16,17 +16,24 @@ import {
 } from "lucide-react";
 import { MemberRecord } from "./MemberDirectoryTable";
 import { UserPhotoModal } from "../common/UserPhotoModal";
+import { MakeStaffPanel } from "./MakeStaffPanel";
 
 export interface MemberDetailModalProps {
   isOpen: boolean;
   member: MemberRecord | null;
   onClose: () => void;
+  /** Show the "Make staff…" control. Pass true for super admins only. */
+  canManageStaff?: boolean;
+  /** Called after the member has been given staff access. */
+  onPromoted?: () => void;
 }
 
 export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
   isOpen,
   member,
   onClose,
+  canManageStaff = false,
+  onPromoted,
 }) => {
   const [isPhotoOpen, setIsPhotoOpen] = useState(false);
 
@@ -173,7 +180,15 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-[#EBE7F5] bg-[#F8F9FA] flex justify-end gap-2.5">
+        <div className="p-4 border-t border-[#EBE7F5] bg-[#F8F9FA] flex flex-wrap justify-end gap-2.5">
+          {canManageStaff && member.userId && (
+            <MakeStaffPanel
+              userId={member.userId}
+              memberName={member.name}
+              memberEmail={member.email}
+              onPromoted={() => onPromoted?.()}
+            />
+          )}
           <button
             onClick={onClose}
             className="px-4 py-2 bg-white border border-slate-200 rounded-xl font-bold text-xs text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer shadow-xs"

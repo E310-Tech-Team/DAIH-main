@@ -62,6 +62,15 @@ Follow-ups from the phase 1 security review and build:
 - **Before phase 2 (Monnify):** refunds route every non-manual payment to Paystack (`refund.service.ts` `executeRefund`), the refund sweeper's manual-method list is hard-coded SQL, and the reconciler matches only `paystackReference`. Add a per-provider refund dispatch and a provider-neutral reference before a second gateway goes live.
 - Code review (2026-11-24) clean-ups: split the long `manual-payments.service.ts` methods and `executeRefund` (`refund.service.ts` is over 800 lines); define the manual-method list once; share the money/date formatters and reference rules across the apps.
 
+### Staff access program (decided 2026-12-07)
+
+| Step | Scope                                                                                                                                                                                                                                                                                                                                                                        | Status                                            |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| 1    | **Make staff from a member account.** Super admins can turn an active member account into a staff account from Admin → Customers → member details (`POST /identity/admin/customers/:userId/promote`). One role per account is kept: the person stops being a member and gets a 1-hour staff setup link, then sets up MFA at first admin sign-in. Audited and sessions ended. | Built, in review (`feat/promote-member-to-staff`) |
+| 2    | **Passwordless passkey sign-in for the admin portal.** Passkey (WebAuthn, user verification required) replaces password + MFA when used; password + MFA stays as the fallback; super admins can remove a person's passkeys. Admin portal only, not the kiosk.                                                                                                                | Planned                                           |
+
+Follow-up: the older `PUT`/`PATCH /identity/admin/users/:userId` routes change any role without body validation or an audit entry; route role changes through validated, audited paths.
+
 ## 3. Operational readiness
 
 | Item                                                                                                                                                                                                                                                                                                                  | Status                                                     |

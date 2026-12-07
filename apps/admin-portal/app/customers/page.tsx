@@ -10,7 +10,8 @@ import {
   FileText,
 } from "lucide-react";
 import { useToast } from "@daih/ui";
-import { api } from "@daih/api-client";
+import { api, useAuth } from "@daih/api-client";
+import { isSuperAdminRole } from "../../lib/rbac";
 import { CustomerRecord, CustomerMetrics } from "@daih/types";
 import {
   exportCustomersCsv,
@@ -27,6 +28,8 @@ import {
 
 export default function CustomersPage() {
   const toast = useToast();
+  const { user } = useAuth();
+  const canManageStaff = isSuperAdminRole(user?.role);
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [metrics, setMetrics] = useState<CustomerMetrics>({
     totalMembers: 0,
@@ -352,6 +355,11 @@ export default function CustomersPage() {
         isOpen={isDetailModalOpen}
         member={selectedMember as any}
         onClose={() => setIsDetailModalOpen(false)}
+        canManageStaff={canManageStaff}
+        onPromoted={() => {
+          setIsDetailModalOpen(false);
+          fetchCustomers();
+        }}
       />
 
       {/* Add Member Modal */}
