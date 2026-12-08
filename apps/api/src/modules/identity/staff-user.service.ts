@@ -13,6 +13,7 @@ import {
   evictRevokedSessions,
   toUserSummary,
 } from "./member-promotion.js";
+import { passkeyPurgeReason, purgePasskeys } from "./passkeys/passkey-purge.js";
 
 export class StaffUserService {
   /**
@@ -178,9 +179,18 @@ export class StaffUserService {
     if (dto.phoneNumber !== undefined) updateData.phoneNumber = dto.phoneNumber;
     if (dto.isVerified !== undefined) updateData.isVerified = dto.isVerified;
 
-    const updatedUser = await prisma.user.update({
-      where: { id: user.id },
-      data: updateData,
+    // Losing staff access takes the passkeys with it, in the same
+    // transaction, so a later reactivation cannot revive them (ADR 0002).
+    const purgeReason = passkeyPurgeReason(dto);
+    const updatedUser = await prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id: user.id },
+        data: updateData,
+      });
+      if (purgeReason) {
+        await purgePasskeys(tx, user.id, purgeReason, updater?.id ?? user.id);
+      }
+      return updated;
     });
 
     // Invalidate sessions on role change or deactivation
@@ -232,9 +242,16 @@ export class StaffUserService {
       throw error;
     }
 
-    const updatedUser = await prisma.user.update({
-      where: { id: userId },
-      data: { role: newRole as any },
+    const purgeReason = passkeyPurgeReason({ role: newRole });
+    const updatedUser = await prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: { role: newRole as any },
+      });
+      if (purgeReason) {
+        await purgePasskeys(tx, userId, purgeReason, updater?.id ?? userId);
+      }
+      return updated;
     });
 
     // Invalidate all active sessions immediately in Redis and PostgreSQL
